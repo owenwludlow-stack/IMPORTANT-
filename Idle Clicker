@@ -1,0 +1,189 @@
+<!DOCTYPE html><!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Idle Legacy</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+body{background:#0f172a;color:#fff;font-family:Arial;text-align:center;padding:20px}
+.box{background:#1e293b;border-radius:12px;padding:15px;margin:15px auto;max-width:420px}
+button{background:#22c55e;border:none;padding:10px;border-radius:8px;margin:4px;font-size:14px}
+.small{opacity:.8;font-size:13px}
+hr{border:0;border-top:1px solid #334155;margin:10px}
+</style>
+</head>
+<body>
+
+<h1>Idle Legacy</h1>
+<p class="small">Everything grows over time</p>
+
+<div class="box">
+<h2>💰 Money</h2>
+<p id="money">0</p>
+<button onclick="clickMoney()">Click</button>
+<p class="small">Crit Chance: <span id="crit">5%</span></p>
+</div>
+
+<div class="box">
+<h2>🌱 Garden</h2>
+<p>Seeds: <span id="seeds">0</span></p>
+<p>Rarity: <span id="rarity">Common</span></p>
+<button onclick="buySeed()">Buy Seed (10)</button>
+<button onclick="harvest()">Harvest</button>
+</div>
+
+<div class="box">
+<h2>🍕 Pizza Shop</h2>
+<p>Pizzas: <span id="pizzas">0</span></p>
+<p>Toppings: <span id="toppings">0</span></p>
+<button onclick="buyTopping()">Buy Topping (15)</button>
+<button onclick="makePizza()">Make Pizza</button>
+<button onclick="sellPizza()">Sell Pizza</button>
+</div>
+
+<div class="box">
+<h2>🐾 Pets</h2>
+<p>Pets: <span id="pets">0</span></p>
+<button onclick="buyPet()">Buy Pet (50)</button>
+</div>
+
+<div class="box">
+<h2>🎁 Daily</h2>
+<p>Streak: <span id="streak">0</span></p>
+<button onclick="daily()">Claim</button>
+</div>
+
+<div class="box">
+<h2>🔁 Rebirth</h2>
+<p>Rebirths: <span id="rebirths">0</span></p>
+<button onclick="rebirth()">Rebirth (500)</button>
+</div>
+
+<div class="box">
+<h2>🧠 Skills</h2>
+<button onclick="upgrade('click')">Click Power</button>
+<button onclick="upgrade('idle')">Idle Power</button>
+</div>
+
+<div class="box">
+<h2>🏆 Achievements</h2>
+<p id="achievements">None yet</p>
+</div>
+
+<div class="box">
+<h2>📊 Stats</h2>
+<p>Total Earned: <span id="total">0</span></p>
+<p>Time Played: <span id="time">0</span>s</p>
+</div>
+
+<div class="box">
+<h2>⚙️ Settings</h2>
+<button onclick="resetGame()">Reset Game</button>
+</div>
+
+<script>
+let d={
+ money:0,seeds:0,pizzas:0,toppings:0,pets:0,streak:0,
+ lastDaily:0,rebirths:0,clickUp:0,idleUp:0,
+ total:0,time:0,last:Date.now()
+};
+
+function save(){localStorage.setItem("idleLegacy",JSON.stringify(d))}
+function load(){let s=localStorage.getItem("idleLegacy");if(s)d=JSON.parse(s)}
+
+function rarity(){
+ if(d.seeds>50)return"Mythic";
+ if(d.seeds>30)return"Legendary";
+ if(d.seeds>15)return"Rare";
+ return"Common";
+}
+
+function crit(){return Math.random()<0.05+d.rebirths*0.01}
+
+function clickMoney(){
+ let gain=1+d.pets+d.clickUp;
+ if(crit())gain*=3;
+ d.money+=gain;d.total+=gain;save();update();
+}
+
+function buySeed(){if(d.money>=10){d.money-=10;d.seeds++;save();update()}}
+function harvest(){
+ if(d.seeds>0){
+  let gain=20;
+  if(rarity()=="Rare")gain=40;
+  if(rarity()=="Legendary")gain=80;
+  if(rarity()=="Mythic")gain=150;
+  d.seeds--;d.money+=gain;d.total+=gain;save();update();
+ }
+}
+
+function buyTopping(){if(d.money>=15){d.money-=15;d.toppings++;save();update()}}
+function makePizza(){if(d.toppings>0){d.toppings--;d.pizzas++;save();update()}}
+function sellPizza(){if(d.pizzas>0){d.pizzas--;let g=30+d.rebirths*10;d.money+=g;d.total+=g;save();update()}}
+
+function buyPet(){if(d.money>=50){d.money-=50;d.pets++;save();update()}}
+
+function daily(){
+ let now=Date.now();
+ if(now-d.lastDaily>86400000){
+  d.streak++;let g=25*d.streak;
+  d.money+=g;d.total+=g;d.lastDaily=now;save();update();
+ }
+}
+
+function rebirth(){
+ if(d.money>=500){
+  d.money=0;d.seeds=0;d.pizzas=0;d.toppings=0;
+  d.rebirths++;save();update();
+ }
+}
+
+function upgrade(t){
+ if(d.money>=100){
+  d.money-=100;
+  if(t=="click")d.clickUp++;
+  if(t=="idle")d.idleUp++;
+  save();update();
+ }
+}
+
+function achievements(){
+ if(d.rebirths>=1)return"First Rebirth!";
+ if(d.total>=1000)return"Earned 1,000!";
+ return"None yet";
+}
+
+function update(){
+ money.textContent=d.money;
+ seeds.textContent=d.seeds;
+ pizzas.textContent=d.pizzas;
+ toppings.textContent=d.toppings;
+ pets.textContent=d.pets;
+ streak.textContent=d.streak;
+ rebirths.textContent=d.rebirths;
+ rarity.textContent=rarity();
+ achievements.textContent=achievements();
+ total.textContent=d.total;
+ crit.textContent=(5+d.rebirths)+"%";
+}
+
+setInterval(()=>{
+ let now=Date.now();
+ let idle=(now-d.last)/1000;
+ let gain=Math.floor(idle*(1+d.idleUp+d.pets));
+ d.money+=gain;d.total+=gain;d.time+=Math.floor(idle);
+ d.last=now;save();update();
+},3000);
+
+function resetGame(){
+ if(confirm("Reset everything?")){
+  localStorage.removeItem("idleLegacy");
+  location.reload();
+ }
+}
+
+load();update();
+</script>
+
+</body>
+</html>
